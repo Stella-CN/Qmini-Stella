@@ -1,0 +1,9 @@
+[submodule "deps/Qmini_lab"]
+	path = deps/Qmini_lab
+	url = https://github.com/SuJerry01/Qmini_lab.git
+[submodule "deps/RoboTamer4Qmini"]
+	path = deps/RoboTamer4Qmini
+	url = https://github.com/vsislab/RoboTamer4Qmini.git
+[submodule "deps/RoboTamerSdk4Qmini"]
+	path = deps/RoboTamerSdk4Qmini
+	url = https://github.com/vsislab/RoboTamerSdk4Qmini.git
