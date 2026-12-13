@@ -1,0 +1,18 @@
+# Include only the SDK build inputs. The upstream bin/ also has prebuilt ELFs and logs.
+**
+!CMakeLists.txt
+!docker/build-sdk.sh
+!tests/sdk_policy.cpp
+!deps/RoboTamerSdk4Qmini/CMakeLists.txt
+!deps/RoboTamerSdk4Qmini/source/**
+!deps/RoboTamerSdk4Qmini/include/**
+!deps/RoboTamerSdk4Qmini/lib/aarch64/libunitree_sdk2.a
+!deps/RoboTamerSdk4Qmini/lib/m8010motor/libUnitreeMotorSDK_Arm64.so
+!deps/RoboTamerSdk4Qmini/lib/onnx/libonnxruntime.so*
+!deps/RoboTamerSdk4Qmini/thirdparty/CMakeLists.txt
+!deps/RoboTamerSdk4Qmini/thirdparty/include/**
+!deps/RoboTamerSdk4Qmini/thirdparty/lib/aarch64/**
+!deps/RoboTamerSdk4Qmini/bin/config.yaml
+!deps/RoboTamerSdk4Qmini/bin/policy.onnx
+!deps/RoboTamerSdk4Qmini/bin/*.py
+!deps/RoboTamerSdk4Qmini/LICENSE

@@ -1,0 +1,31 @@
+{
+    "name": "Qmini · Isaac ROS 5.1 (ARM64)",
+    "image": "qmini:5.1.0",
+    "initializeCommand": [
+        "docker", "build", "--platform=linux/arm64", "--tag=qmini:5.1.0",
+        "--file", "${localWorkspaceFolder}/docker/Dockerfile", "${localWorkspaceFolder}"
+    ],
+    "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/qmini,type=bind",
+    "workspaceFolder": "/workspaces/qmini",
+    "remoteUser": "ubuntu",
+    "updateRemoteUserUID": false,
+    "mounts": [
+        "source=qmini-build-${devcontainerId},target=/workspaces/qmini/build,type=volume"
+    ],
+    "containerEnv": {
+        "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+        "CCACHE_DIR": "/workspaces/qmini/build/.ccache"
+    },
+    "postCreateCommand": "bash docker/build-sdk.sh",
+    "customizations": {
+        "vscode": {
+            "extensions": ["ms-vscode.cpptools", "ms-vscode.cmake-tools", "ms-python.python"],
+            "settings": {
+                "cmake.configureOnOpen": false,
+                "cmake.generator": "Ninja",
+                "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json",
+                "python.defaultInterpreterPath": "/usr/bin/python3"
+            }
+        }
+    }
+}
