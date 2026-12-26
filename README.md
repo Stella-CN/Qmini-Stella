@@ -2,7 +2,7 @@
 
 macOS 和 Jetson 共用 `qmini-dev:5.1.0`（Linux ARM64、Isaac ROS 5.1 JetPack、Ubuntu 24.04、ROS 2 Lyrical）。镜像只提供环境。两端各自把工程挂载到 `/workspaces/qmini`，以普通用户 `stella`（UID/GID `1000:1000`，主目录 `/home/stella`）工作。
 
-正式 ROS 2 包位于 `src/`。`deps/` 下的 Qmini_lab、RoboTamer4Qmini 和 RoboTamerSdk4Qmini 仅供参考。构建镜像、启动容器和编译工程都无需初始化子模块。
+正式 ROS 2 包位于 `src/`，见 [qmini_hardware](src/qmini_hardware/README.md)。`deps/` 下的 Qmini_lab、RoboTamer4Qmini 和 RoboTamerSdk4Qmini 仅供参考。构建镜像、启动容器和编译工程都无需初始化子模块。
 
 ## 在 Mac 构建环境镜像
 
@@ -77,4 +77,4 @@ colcon --log-base build/ros/log build --base-paths src \
 source build/ros/install/local_setup.bash
 ```
 
-新终端需要重新加载 ROS 2 和工作区。
+新终端需要重新加载 ROS 2 和工作区。硬件节点的测试和运行命令见 [qmini_hardware 使用说明](src/qmini_hardware/README.md)。

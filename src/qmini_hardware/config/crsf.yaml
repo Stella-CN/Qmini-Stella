@@ -1,0 +1,5 @@
+crsf_receiver:
+  ros__parameters:
+    port: /dev/ttyTHS1
+    baud_rate: 420000
+    timeout_ms: 250
