@@ -1,55 +1,80 @@
 # Qmini-Stella
 
-V1.0 在 Apple Silicon Mac 的 Linux ARM64 容器中编译 `RoboTamerSdk4Qmini`。开发镜像 `qmini:5.1.0` 基于 NVIDIA Isaac ROS 5.1 JetPack、Ubuntu 24.04 和 ROS 2 Lyrical。策略测试使用 CPU，无需 GPU 或机器人外设。
+macOS 和 Jetson 共用 `qmini-dev:5.1.0`（Linux ARM64、Isaac ROS 5.1 JetPack、Ubuntu 24.04、ROS 2 Lyrical）。镜像只提供环境。两端各自把工程挂载到 `/workspaces/qmini`，以普通用户 `stella`（UID/GID `1000:1000`，主目录 `/home/stella`）工作。
 
-## 开发
+正式 ROS 2 包位于 `src/`。`deps/` 下的 Qmini_lab、RoboTamer4Qmini 和 RoboTamerSdk4Qmini 仅供参考。构建镜像、启动容器和编译工程都无需初始化子模块。
 
-在 Qmini 仓库根目录初始化 SDK。当前构建只需要这个子模块。
+## 在 Mac 构建环境镜像
 
-```sh
-git submodule update --init deps/RoboTamerSdk4Qmini
-```
-
-启动 OrbStack，用 VS Code 打开包含本文件的目录，执行 **Dev Containers: Reopen in Container**。首次打开时会构建本地镜像、编译 SDK 并运行离线测试。容器使用普通用户 `ubuntu`，不映射电机、相机或 GPU。
-
-修改代码后，在容器终端运行同一个构建脚本即可重新编译并测试。
+启动 OrbStack，在 Qmini 仓库根目录执行。基础镜像需已在本地，具体标签和摘要见 [Dockerfile](docker/Dockerfile)。
 
 ```sh
-bash docker/build-sdk.sh
+docker build --platform linux/arm64 --pull=false --network=none --provenance=false \
+  -t qmini-dev:5.1.0 -f docker/Dockerfile .
 ```
 
-- 源码挂载在 `/workspaces/qmini`。容器内的 `build/` 使用独立 Docker 卷，包含 Ninja 缓存、ccache 和 `compile_commands.json`。
-- 开发产物在 `build/install/`，镜像内的发布副本在 `/opt/qmini/install/`。修改源码后，使用下方镜像构建命令更新发布副本。
-- CMake 复用上游的 `run_interface` 目标。上游 `bin/` 中的预编译程序和日志不进入镜像，编译结果也不会写回子模块。
+仅环境依赖变化时需要重新构建。修改工程源码后直接在容器内编译。镜像不包含源码、模型或工程编译产物。
 
-## 构建和离线检查
+## 在 Mac 开发
 
-在 Mac 的仓库根目录执行，可独立于 VS Code 使用。
+用 VS Code 打开 Qmini 仓库，执行 **Dev Containers: Reopen in Container**。若当前窗口仍连接旧容器，先保存工作，再使用 **Dev Containers: Rebuild Container** 切换到新镜像。
 
-```sh
-docker build --platform linux/arm64 -t qmini:5.1.0 -f docker/Dockerfile .
-docker run --rm --network none --read-only qmini:5.1.0 \
-  /lib/ld-linux-aarch64.so.1 --list /opt/qmini/install/bin/run_interface
-```
+[Dev Container](.devcontainer/devcontainer.json) 直接使用本地镜像。工程根目录绑定到容器，`build/` 使用独立的 Docker 卷。打开工程时不自动编译或启动节点。
 
-构建时可用 `--build-arg UBUNTU_MIRROR=https://ports.ubuntu.com/ubuntu-ports` 覆盖默认的中科大镜像源。
+## 将同一份镜像交给 Jetson
 
-`sdk_policy` 测试从 `config.yaml` 读取观测维度、历史长度和动作维度，使用 SDK 自带的 ONNX Runtime 对 `policy.onnx` 做一次零输入推理，检查输出形状和数值。上面的动态加载器命令只解析依赖，不调用控制器入口。
-
-## 导出到 Jetson
-
-在 Mac 导出同一份镜像，将两个文件一起传到目标设备。
+在 Mac 的仓库根目录导出并传输镜像。以下命令使用 SSH 别名 `JetsonOrinNano`。工程文件需单独同步到 Jetson，镜像归档不携带工程。
 
 ```sh
 mkdir -p dist
-docker image save --platform linux/arm64 -o dist/qmini-5.1.0-linux-arm64.tar qmini:5.1.0
-(cd dist && shasum -a 256 qmini-5.1.0-linux-arm64.tar > qmini-5.1.0-linux-arm64.tar.sha256)
+docker image save --platform linux/arm64 -o dist/qmini-dev-5.1.0-linux-arm64.tar qmini-dev:5.1.0
+(cd dist && shasum -a 256 qmini-dev-5.1.0-linux-arm64.tar > qmini-dev-5.1.0-linux-arm64.tar.sha256)
+ssh JetsonOrinNano 'mkdir -p /home/stella/Projects/Qmini/dist'
+scp dist/qmini-dev-5.1.0-linux-arm64.tar* JetsonOrinNano:/home/stella/Projects/Qmini/dist/
 ```
 
-在 Jetson 的文件所在目录校验并加载，再重复上面的动态库检查。加载镜像需要 Docker 访问权限。
+在 Jetson 上以有 Docker 访问权限的用户执行，校验通过后加载镜像。
 
 ```sh
-sha256sum -c qmini-5.1.0-linux-arm64.tar.sha256 && docker image load -i qmini-5.1.0-linux-arm64.tar
+cd /home/stella/Projects/Qmini
+(cd dist && sha256sum -c qmini-dev-5.1.0-linux-arm64.tar.sha256) && \
+  docker image load -i dist/qmini-dev-5.1.0-linux-arm64.tar
 ```
 
-**实机边界**　当前版本只验证编译、链接和离线推理。上游控制器初始化时会打开串口并创建电机线程，且需要可写的日志目录。完成串口、网卡、IMU 和关节映射适配前，请勿直接启动 `run_interface`。RealSense、cuVSLAM 和 Nav2 留待后续阶段。
+## 在 Jetson 进入容器
+
+```sh
+cd /home/stella/Projects/Qmini
+./scripts/run.sh
+```
+
+[run.sh](scripts/run.sh) 根据脚本位置定位工程。首次创建 `qmini-dev` 容器，使用 NVIDIA Runtime 和主机网络。再次执行时启动已停止的容器或进入运行中的容器。默认打开 Bash，退出 Shell 后容器继续运行。也可执行单条命令，如 `./scripts/run.sh pwd`。
+
+默认不映射串口，不运行机器人程序。需要串口时，创建和再次进入容器都使用 `QMINI_UART=/dev/ttyTHS1 ./scripts/run.sh`，按实际端口修改。脚本会映射该设备并添加设备所属的数字组。
+
+镜像、工程路径或串口配置改变后，脚本会拒绝复用旧容器。先保存容器内未写入挂载目录的数据，确认没有运行中的任务，再执行 `docker stop qmini-dev` 和 `docker rm qmini-dev`，重新调用脚本。Jetson 的 `build/` 保留在宿主机工程内。
+
+## 核对镜像和挂载
+
+Mac 和 Jetson 的容器均命名为 `qmini-dev`。在两端宿主机分别执行以下命令。
+
+```sh
+docker image inspect --platform linux/arm64 --format '{{.Id}}' qmini-dev:5.1.0
+docker container inspect --format '{{.ImageManifestDescriptor.Digest}}' qmini-dev
+docker container inspect --format '{{range .Mounts}}{{println .Type .Source .Destination .RW}}{{end}}' qmini-dev
+```
+
+两端运行容器的 ARM64 镜像摘要应与导入的镜像一致。工程挂载目标应为 `/workspaces/qmini` 且可写。镜像一致不会同步两端的工程文件。
+
+## 按需编译工程
+
+在 `src/` 添加 ROS 2 包后，在任一容器的工程根目录执行以下命令。只扫描 `src/`，将编译、安装和日志文件放到 `build/` 下。
+
+```bash
+source /opt/ros/lyrical/setup.bash
+colcon --log-base build/ros/log build --base-paths src \
+  --build-base build/ros/build --install-base build/ros/install
+source build/ros/install/local_setup.bash
+```
+
+新终端需要重新加载 ROS 2 和工作区。
