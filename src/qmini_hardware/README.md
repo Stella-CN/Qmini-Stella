@@ -26,12 +26,13 @@ Qmini 的 ROS 2 硬件包。各节点共用包根的 `package.xml` 和构建入�
 
 ## 编译与测试
 
-在 Mac 或 Jetson 容器的 `/workspaces/qmini` 执行。只扫描 `src`，无需初始化 `deps/` 中的参考仓库。
+在 Mac 或 Jetson 容器的 `/workspaces/qmini` 执行。使用 [`make full`](../../README.md#容器内常用命令) 编译整个工作区。仅编译硬件包时使用以下命令。
 
 ```bash
 source /opt/ros/lyrical/setup.bash
 colcon --log-base build/ros/log build --base-paths src --packages-select qmini_hardware \
-  --build-base build/ros/build --install-base build/ros/install
+  --build-base build/ros/build --install-base build/ros/install \
+  --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
 source build/ros/install/local_setup.bash
 ros2 pkg executables qmini_hardware
 ctest --test-dir build/ros/build/qmini_hardware --output-on-failure --no-tests=error

@@ -10,3 +10,6 @@
 [submodule "deps/hipnuc"]
 	path = deps/hipnuc
 	url = https://github.com/hipnuc/products.git
+[submodule "deps/unitree_actuator_sdk"]
+	path = deps/unitree_actuator_sdk
+	url = https://github.com/unitreerobotics/unitree_actuator_sdk.git
