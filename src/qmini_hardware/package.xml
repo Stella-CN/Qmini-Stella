@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>qmini_hardware</name>
+  <version>0.1.0</version>
+  <description>ROS 2 hardware interfaces for the Qmini IMU, gamepad and other peripherals.</description>
+  <maintainer email="3082253663@qq.com">Stella</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>diagnostic_msgs</depend>
+  <exec_depend>ros2launch</exec_depend>
+  <exec_depend>launch_xml</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

@@ -1,0 +1,6 @@
+<launch>
+  <arg name="params_file" default="$(find-pkg-share qmini_hardware)/config/crsf.yaml"/>
+  <node pkg="qmini_hardware" exec="crsf_receiver" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+</launch>
