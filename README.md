@@ -2,7 +2,7 @@
 
 macOS 和 Jetson 共用 `qmini-dev:5.1.0`（Linux ARM64、Isaac ROS 5.1 JetPack、Ubuntu 24.04、ROS 2 Lyrical）。镜像只提供环境。两端各自把工程挂载到 `/workspaces/qmini`，以普通用户 `stella`（UID/GID `1000:1000`，主目录 `/home/stella`）工作。
 
-正式 ROS 2 包位于 `src/`，见 [qmini_hardware](src/qmini_hardware/README.md)。`deps/` 下的 Qmini_lab、RoboTamer4Qmini 和 RoboTamerSdk4Qmini 仅供参考。构建镜像、启动容器和编译工程都无需初始化子模块。
+正式 ROS 2 包位于 `src/`。 [qmini_hardware](src/qmini_hardware/README.md) 包含 CRSF 遥控器和超核 HI13R2 IMU 节点。`deps/` 下的子模块仅供参考，构建镜像、启动容器和编译工程都无需初始化子模块。需要查看[超核官方 SDK](https://github.com/hipnuc/products) 时执行 `git submodule update --init --depth 1 deps/hipnuc`。
 
 ## 在 Mac 构建环境镜像
 
@@ -50,7 +50,13 @@ cd /home/stella/Projects/Qmini
 
 [run.sh](scripts/run.sh) 根据脚本位置定位工程。首次创建 `qmini-dev` 容器，使用 NVIDIA Runtime 和主机网络。再次执行时启动已停止的容器或进入运行中的容器。默认打开 Bash，退出 Shell 后容器继续运行。也可执行单条命令，如 `./scripts/run.sh pwd`。
 
-默认不映射串口，不运行机器人程序。需要串口时，创建和再次进入容器都使用 `QMINI_UART=/dev/ttyTHS1 ./scripts/run.sh`，按实际端口修改。脚本会映射该设备并添加设备所属的数字组。
+默认不映射串口，不运行机器人程序。`QMINI_UART` 按原路径映射遥控器串口，`QMINI_IMU` 将 IMU 串口只读映射到容器的 `/dev/imu`。两者可以单独或同时使用。先在 Jetson 核对设备，创建和再次进入容器时使用相同的参数。
+
+```sh
+ls -l /dev/serial/by-id/
+# 示例路径需按实际设备调整，IMU 也可指定完整的 /dev/serial/by-id/ 路径。
+QMINI_UART=/dev/ttyTHS1 QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
+```
 
 镜像、工程路径或串口配置改变后，脚本会拒绝复用旧容器。先保存容器内未写入挂载目录的数据，确认没有运行中的任务，再执行 `docker stop qmini-dev` 和 `docker rm qmini-dev`，重新调用脚本。Jetson 的 `build/` 保留在宿主机工程内。
 

@@ -1,7 +1,7 @@
 #pragma once
 
-#include "qmini_hardware/crsf.hpp"
-
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -12,9 +12,20 @@ class SerialPort {
 public:
   SerialPort(const std::string &path, int baud);
   ~SerialPort();
-  void read_pending(CrsfDecoder &decoder);
+
+  template <class Decoder>
+  void read_pending(Decoder &decoder) {
+    uint8_t data[1024];
+    // Bound work per poll even when the device is continuously streaming.
+    for (int i = 0; i < 8; ++i) {
+      const auto count = read_some(data, sizeof(data));
+      if (count == 0) return;
+      decoder.feed(data, count);
+    }
+  }
 
 private:
+  std::size_t read_some(uint8_t *data, std::size_t capacity);
   struct State;
   std::unique_ptr<State> state_;
 };

@@ -1,3 +1,4 @@
+#include "qmini_hardware/crsf.hpp"
 #include "qmini_hardware/serial_port.hpp"
 
 #include <diagnostic_msgs/msg/diagnostic_array.hpp>

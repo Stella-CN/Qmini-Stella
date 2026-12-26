@@ -4,11 +4,13 @@ Qmini 的 ROS 2 硬件包。各节点共用包根的 `package.xml` 和构建入�
 
 | 目录 | 用途 |
 | --- | --- |
-| [`src/crsf_controller/`](src/crsf_controller/) | CRSF 接收节点、探测工具、串口驱动和解码器 |
+| [`src/crsf_controller/`](src/crsf_controller/) | CRSF 接收节点、探测工具和解码器 |
+| [`src/imu/`](src/imu/) | 超核 HI13R2-USB-000 接收节点和 HI91 解码器 |
+| [`src/serial_port.cpp`](src/serial_port.cpp) | 两个节点共用的只读、非阻塞串口驱动 |
 | `include/qmini_hardware/` | C++ 头文件 |
 | `config/` | 串口、波特率和通道超时参数 |
-| `launch/` | 单独启动 `crsf_receiver` 并加载参数 |
-| `test/` | CRSF 解码和通道归一化测试 |
+| `launch/` | 各节点的启动文件 |
+| `test/` | CRSF 与 HI91 解码、单位转换和异常帧测试 |
 
 ## CRSF 遥控器
 
@@ -34,6 +36,38 @@ source build/ros/install/local_setup.bash
 ros2 pkg executables qmini_hardware
 ctest --test-dir build/ros/build/qmini_hardware --output-on-failure --no-tests=error
 ```
+
+## 单独启动 IMU 节点
+
+[超核 HI13R2-USB-000](https://www.hipnuc.com/hi13.html) 通过 CP2102N 接入 USB。Jetson 宿主机上用 `ls -l /dev/serial/by-id/` 找到该设备，优先使用完整的 by-id 路径。以下示例中的 `/dev/ttyUSB4` 为本机实测端口，插拔后编号可能改变。
+
+```bash
+# Jetson 宿主机，按实际设备选择一条
+QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
+QMINI_UART=/dev/ttyTHS1 QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
+```
+
+脚本将 IMU 映射为容器内的 `/dev/imu`。已有容器的设备映射不同，按[容器说明](../../README.md#在-jetson-进入容器)重建。进入容器并完成编译后执行以下命令。
+
+```bash
+source /opt/ros/lyrical/setup.bash
+source build/ros/install/local_setup.bash
+ros2 launch qmini_hardware imu.launch.xml
+```
+
+默认参数见 [imu.yaml](config/imu.yaml)。可在启动命令后添加 `params_file:=/绝对路径/imu.yaml`，或直接运行 `ros2 run qmini_hardware imu_node --ros-args -p port:=/dev/imu -p baud_rate:=115200 -p frame_id:=imu_link`。在另一个已加载工作区的终端检查数据。
+
+```bash
+ros2 topic echo /imu --once
+ros2 topic hz /imu
+```
+
+- `imu_node` 只读接收[默认 HI91 帧](https://download.hipnuc.com/products/imu/cum/start.html)，115200 8N1，标称 100 Hz。上电先静置至少 3 秒。节点不会向设备发送配置指令。若已改用 HI83，需要先恢复 HI91 输出。
+- `/imu` 使用 `sensor_msgs/msg/Imu`，每个有效样本发布一次，以 ROS 接收时间为时间戳。加速度单位为 m/s²，保留重力分量，角速度为 rad/s。姿态使用归一化四元数。未知协方差为零，姿态未收敛或四元数无效时 `orientation_covariance[0]` 为 −1。
+- 保持[模块输出的坐标轴](https://download.hipnuc.com/products/imu/cum/orient.html)。默认 `COORD 0` 为右、前、上，`COORD 4` 为前、左、上。按实际安装和模块设置定义 `base_link` 到 `imu_link` 的 TF。六轴型号的航向以上电方向为参考，会漂移。
+- 仅接受长度、类型和 CRC 正确的 HI91 帧。丢弃上电空帧、加速度或角速度非有限值、量程饱和的样本。连续 1 秒没有有效样本时告警，不重发旧数据。检查串口、波特率和设备输出格式。
+
+协议依据为[超核串口文档](https://download.hipnuc.com/products/imu/cum/serial.html)与[官方 SDK](https://github.com/hipnuc/products/tree/882be0384448041d5ffac6aa576f9a01b2e1a752)。`deps/hipnuc` 供对照验证。RoboTamer SDK 使用另一种分帧协议和特定安装方向，不能直接用于此型号。
 
 ## 单独启动 CRSF 节点
 

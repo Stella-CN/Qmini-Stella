@@ -2,6 +2,7 @@
 
 #include <asm/termbits.h>
 #include <cerrno>
+#include <cmath>
 #include <fcntl.h>
 #include <stdexcept>
 #include <sys/file.h>
@@ -43,23 +44,21 @@ SerialPort::SerialPort(const std::string &path, int baud) : state_(std::make_uni
   check(ioctl(fd, TCSETS2, &settings), "TCSETS2");
   state_->configured = true;
   check(ioctl(fd, TCGETS2, &settings), "read UART settings");
-  if (settings.c_ispeed != static_cast<unsigned>(baud)) {
-    throw std::runtime_error("UART did not accept requested baud rate");
+  // USB bridges report the closest hardware divisor (CP2102N: 115200 -> 115384).
+  if (std::abs(static_cast<double>(settings.c_ispeed) - baud) > baud * 0.01) {
+    throw std::runtime_error("UART requested " + std::to_string(baud) + " baud, got " +
+                             std::to_string(settings.c_ispeed));
   }
 }
 
 SerialPort::~SerialPort() = default;
 
-void SerialPort::read_pending(CrsfDecoder &decoder) {
-  uint8_t data[1024];
-  // Bound work even when the device is continuously streaming.
-  for (int i = 0; i < 8; ++i) {
-    const auto count = read(state_->fd, data, sizeof(data));
-    if (count < 0 && (errno == EAGAIN || errno == EINTR)) return;
-    check(static_cast<int>(count), "read UART");
-    if (count == 0) throw std::runtime_error("UART disconnected");
-    decoder.feed(data, static_cast<std::size_t>(count));
-  }
+std::size_t SerialPort::read_some(uint8_t *data, std::size_t capacity) {
+  const auto count = read(state_->fd, data, capacity);
+  if (count < 0 && (errno == EAGAIN || errno == EINTR)) return 0;
+  check(static_cast<int>(count), "read UART");
+  if (count == 0) throw std::runtime_error("UART disconnected");
+  return static_cast<std::size_t>(count);
 }
 
 }  // namespace qmini_hardware

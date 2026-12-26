@@ -7,3 +7,6 @@
 [submodule "deps/RoboTamerSdk4Qmini"]
 	path = deps/RoboTamerSdk4Qmini
 	url = https://github.com/vsislab/RoboTamerSdk4Qmini.git
+[submodule "deps/hipnuc"]
+	path = deps/hipnuc
+	url = https://github.com/hipnuc/products.git

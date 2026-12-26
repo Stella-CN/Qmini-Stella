@@ -1,10 +1,10 @@
-add_library(crsf STATIC crsf.cpp serial_port.cpp)
+add_library(crsf STATIC crsf.cpp)
 target_include_directories(crsf PUBLIC "${PROJECT_SOURCE_DIR}/include")
 target_compile_features(crsf PUBLIC cxx_std_17)
 target_compile_options(crsf PRIVATE -Wall -Wextra -Wpedantic)
 
 add_executable(crsf_probe crsf_probe.cpp)
-target_link_libraries(crsf_probe PRIVATE crsf)
+target_link_libraries(crsf_probe PRIVATE crsf qmini_serial)
 
 if(BUILD_TESTING)
   add_executable(test_crsf "${PROJECT_SOURCE_DIR}/test/test_crsf.cpp")
@@ -17,6 +17,6 @@ if(CRSF_STANDALONE)
 endif()
 
 add_executable(crsf_receiver crsf_receiver.cpp)
-target_link_libraries(crsf_receiver PRIVATE crsf rclcpp::rclcpp
+target_link_libraries(crsf_receiver PRIVATE crsf qmini_serial rclcpp::rclcpp
   ${sensor_msgs_TARGETS} ${diagnostic_msgs_TARGETS})
 install(TARGETS crsf_probe crsf_receiver DESTINATION lib/${PROJECT_NAME})
