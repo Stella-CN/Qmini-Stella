@@ -6,6 +6,7 @@ Thumbs.db
 *.swp
 
 # Local environment
+.local/
 .env
 .env.*
 !.env.example
