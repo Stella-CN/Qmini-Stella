@@ -39,12 +39,11 @@ ctest --test-dir build/qmini_hardware --output-on-failure --no-tests=error
 
 ## 单独启动 IMU 节点
 
-[超核 HI13R2-USB-000](https://www.hipnuc.com/hi13.html) 通过 CP2102N 接入 USB。Jetson 宿主机上用 `ls -l /dev/serial/by-id/` 找到该设备，优先使用完整的 by-id 路径。以下示例中的 `/dev/ttyUSB4` 为本机实测端口，插拔后编号可能改变。
+[超核 HI13R2-USB-000](https://www.hipnuc.com/hi13.html) 通过 CP2102N 接入 USB。在 Jetson 宿主机上用 `ls -l /dev/serial/by-id/` 找到该设备，在工程根目录的 [`.env`](../../README.md#在-jetson-进入容器) 中设置 `QMINI_IMU`。优先使用完整的 by-id 路径，`/dev/ttyUSB4` 等端口编号可能在插拔后改变。
 
 ```bash
-# Jetson 宿主机，按实际设备选择一条
-QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
-QMINI_UART=/dev/ttyTHS1 QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
+# Jetson 宿主机，工程根目录
+./scripts/run.sh
 ```
 
 脚本将 IMU 映射为容器内的 `/dev/imu`。已有容器的设备映射不同，按[容器说明](../../README.md#在-jetson-进入容器)重建。进入容器并完成编译后执行以下命令。
@@ -71,7 +70,7 @@ ros2 topic hz /imu
 
 ## 单独启动 CRSF 节点
 
-在具有 UART 权限的 Jetson 容器中运行。首次创建容器时可用 `QMINI_UART=/dev/ttyTHS1 ./scripts/run.sh` 映射串口。每个新终端都需在工程根目录加载 ROS 2 和本机编译的工作区。
+在 Jetson 工程根目录的 [`.env`](../../README.md#在-jetson-进入容器) 中设置 `QMINI_UART=/dev/ttyTHS1`，执行 `./scripts/run.sh` 进入容器。每个新终端都需在工程根目录加载 ROS 2 和本机编译的工作区。
 
 ```bash
 source /opt/ros/lyrical/setup.bash
