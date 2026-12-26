@@ -72,15 +72,22 @@ docker container inspect --format '{{range .Mounts}}{{println .Type .Source .Des
 
 两端运行容器的 ARM64 镜像摘要应与导入的镜像一致。工程挂载目标应为 `/workspaces/qmini` 且可写。镜像一致不会同步两端的工程文件。
 
-## 按需编译工程
+## 容器内常用命令
 
-在 `src/` 添加 ROS 2 包后，在任一容器的工程根目录执行以下命令。只扫描 `src/`，将编译、安装和日志文件放到 `build/` 下。
+在 Mac 或 Jetson 的开发容器内，进入 `/workspaces/qmini` 执行。根目录 [Makefile](Makefile) 只调用对应脚本。
+
+| 命令 | 脚本 | 行为 |
+| --- | --- | --- |
+| `make full` | [full.sh](scripts/full.sh) | 加载 ROS 2 Lyrical，刷新 CMake 缓存，以 Release 模式构建 `src/` 下的功能包，使用符号链接安装 |
+| `make clean` | [clean.sh](scripts/clean.sh) | 只删除 `build/ros/` 下的 `build/`、`install/` 和 `log/`，保留挂载点和 `build/crsf/` |
+| `make launch` | [launch.sh](scripts/launch.sh) | 预留入口，当前不启动任何节点 |
+
+colcon 只扫描 `src/`。需要编译 `deps/` 中的源码时，由使用它的功能包在 `CMakeLists.txt` 里用 `add_subdirectory` 指定源码目录和构建目录，并链接所需目标。
+
+编译后，在需要运行 ROS 2 命令的终端加载工作区。
 
 ```bash
-source /opt/ros/lyrical/setup.bash
-colcon --log-base build/ros/log build --base-paths src \
-  --build-base build/ros/build --install-base build/ros/install
-source build/ros/install/local_setup.bash
+source build/ros/install/setup.bash
 ```
 
 新终端需要重新加载 ROS 2 和工作区。硬件节点的测试和运行命令见 [qmini_hardware 使用说明](src/qmini_hardware/README.md)。
