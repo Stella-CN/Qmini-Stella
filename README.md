@@ -43,20 +43,30 @@ cd /home/stella/Projects/Qmini
 
 ## 在 Jetson 进入容器
 
+[run.sh](scripts/run.sh) 自动读取工程根目录的 `.env`。首次配置可复制 [示例文件](.env.example)，按本机设备填写串口路径。已有 `.env` 时直接编辑即可。该文件由 Git 忽略，每台机器单独配置。
+
 ```sh
 cd /home/stella/Projects/Qmini
+ls -l /dev/serial/by-id/
+cp -n .env.example .env
+```
+
+例如，手柄使用 `/dev/ttyTHS1`，IMU 使用 `/dev/ttyUSB4` 时，`.env` 内容如下。
+
+```dotenv
+QMINI_UART=/dev/ttyTHS1
+QMINI_IMU=/dev/ttyUSB4
+```
+
+`QMINI_UART` 按原路径映射手柄串口，`QMINI_IMU` 将 IMU 串口只读映射到容器的 `/dev/imu`。命令行环境变量优先于文件，包括显式传入的空值。创建容器时，未配置或留空的设备不映射。复用容器时，配置须与现有映射一致。
+
+```sh
 ./scripts/run.sh
 ```
 
-[run.sh](scripts/run.sh) 根据脚本位置定位工程。首次创建 `qmini-dev` 容器，使用 NVIDIA Runtime 和主机网络。再次执行时启动已停止的容器或进入运行中的容器。默认打开 Bash，退出 Shell 后容器继续运行。也可执行单条命令，如 `./scripts/run.sh pwd`。
+首次执行创建 `qmini-dev` 容器，使用 NVIDIA Runtime 和主机网络。再次执行时启动已停止的容器或进入运行中的容器。默认打开 Bash，不启动节点，退出 Shell 后容器继续运行。也可执行单条命令，如 `./scripts/run.sh pwd`。
 
-默认不映射串口，不运行机器人程序。`QMINI_UART` 按原路径映射遥控器串口，`QMINI_IMU` 将 IMU 串口只读映射到容器的 `/dev/imu`。两者可以单独或同时使用。先在 Jetson 核对设备，创建和再次进入容器时使用相同的参数。
-
-```sh
-ls -l /dev/serial/by-id/
-# 示例路径需按实际设备调整，IMU 也可指定完整的 /dev/serial/by-id/ 路径。
-QMINI_UART=/dev/ttyTHS1 QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
-```
+其他 Bash 脚本可在工程根目录执行 `source scripts/load_env.sh` 读取配置。每行写一个 `QMINI_名称=值`，名称使用大写字母、数字和下划线。值按原文读取，无需引号，注释单独占一行。
 
 镜像、工程路径或串口配置改变后，脚本会拒绝复用旧容器。先保存容器内未写入挂载目录的数据，确认没有运行中的任务，再执行 `docker stop qmini-dev` 和 `docker rm qmini-dev`，重新调用脚本。工程和构建产物都保留在 Jetson 宿主机上。
 

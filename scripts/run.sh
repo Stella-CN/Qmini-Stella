@@ -5,6 +5,7 @@ image=qmini-dev:5.1.0
 name=qmini-dev
 project=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 workspace=/workspaces/qmini
+source "$project/scripts/load_env.sh"
 uart=${QMINI_UART:-}
 imu=${QMINI_IMU:-}
 
