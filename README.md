@@ -17,9 +17,9 @@ docker build --platform linux/arm64 --pull=false --network=none --provenance=fal
 
 ## 在 Mac 开发
 
-用 VS Code 打开 Qmini 仓库，执行 **Dev Containers: Reopen in Container**。若当前窗口仍连接旧容器，先保存工作，再使用 **Dev Containers: Rebuild Container** 切换到新镜像。
+用 VS Code 打开 Qmini 仓库，执行 **Dev Containers: Reopen in Container**。若旧容器仍为 `build/` 挂载独立卷，请先保存工作，执行 **Dev Containers: Rebuild Container**，再运行 `make full`。旧卷中的产物不会自动迁移。
 
-[Dev Container](.devcontainer/devcontainer.json) 直接使用本地镜像。工程根目录绑定到容器，`build/` 使用独立的 Docker 卷。打开工程时不自动编译或启动节点。
+[Dev Container](.devcontainer/devcontainer.json) 直接使用本地镜像，将整个工程绑定到 `/workspaces/qmini`。打开工程时不自动编译或启动节点。
 
 ## 将同一份镜像交给 Jetson
 
@@ -58,7 +58,7 @@ ls -l /dev/serial/by-id/
 QMINI_UART=/dev/ttyTHS1 QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
 ```
 
-镜像、工程路径或串口配置改变后，脚本会拒绝复用旧容器。先保存容器内未写入挂载目录的数据，确认没有运行中的任务，再执行 `docker stop qmini-dev` 和 `docker rm qmini-dev`，重新调用脚本。Jetson 的 `build/` 保留在宿主机工程内。
+镜像、工程路径或串口配置改变后，脚本会拒绝复用旧容器。先保存容器内未写入挂载目录的数据，确认没有运行中的任务，再执行 `docker stop qmini-dev` 和 `docker rm qmini-dev`，重新调用脚本。工程和构建产物都保留在 Jetson 宿主机上。
 
 ## 核对镜像和挂载
 
@@ -70,7 +70,7 @@ docker container inspect --format '{{.ImageManifestDescriptor.Digest}}' qmini-de
 docker container inspect --format '{{range .Mounts}}{{println .Type .Source .Destination .RW}}{{end}}' qmini-dev
 ```
 
-两端运行容器的 ARM64 镜像摘要应与导入的镜像一致。工程挂载目标应为 `/workspaces/qmini` 且可写。镜像一致不会同步两端的工程文件。
+两端运行容器的 ARM64 镜像摘要应与导入的镜像一致。工程应以可写方式绑定到 `/workspaces/qmini`，其下的 `build/` 不应有单独的挂载项。镜像一致不会同步两端的工程文件。
 
 ## 容器内常用命令
 
@@ -79,15 +79,17 @@ docker container inspect --format '{{range .Mounts}}{{println .Type .Source .Des
 | 命令 | 脚本 | 行为 |
 | --- | --- | --- |
 | `make full` | [full.sh](scripts/full.sh) | 加载 ROS 2 Lyrical，刷新 CMake 缓存，以 Release 模式构建 `src/` 下的功能包，使用符号链接安装 |
-| `make clean` | [clean.sh](scripts/clean.sh) | 只删除 `build/ros/` 下的 `build/`、`install/` 和 `log/`，保留挂载点和 `build/crsf/` |
+| `make clean` | [clean.sh](scripts/clean.sh) | 删除工程根目录下的 `build/`、`install/` 和 `log/` 及其全部内容 |
 | `make launch` | [launch.sh](scripts/launch.sh) | 预留入口，当前不启动任何节点 |
+
+`make full` 在 Qmini 根目录下生成三个平级目录，分别存放编译产物（`build/`）、安装结果（`install/`）和构建日志（`log/`）。三者在对应宿主机上直接可见，均由 Git 忽略。
 
 colcon 只扫描 `src/`。需要编译 `deps/` 中的源码时，由使用它的功能包在 `CMakeLists.txt` 里用 `add_subdirectory` 指定源码目录和构建目录，并链接所需目标。
 
 编译后，在需要运行 ROS 2 命令的终端加载工作区。
 
 ```bash
-source build/ros/install/setup.bash
+source install/setup.bash
 ```
 
 新终端需要重新加载 ROS 2 和工作区。硬件节点的测试和运行命令见 [qmini_hardware 使用说明](src/qmini_hardware/README.md)。

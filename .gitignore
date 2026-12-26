@@ -23,6 +23,7 @@ dist/
 
 # CMake and build outputs
 build/
+/install/
 cmake-build-*/
 CMakeFiles/
 CMakeCache.txt
@@ -31,6 +32,7 @@ compile_commands.json
 
 # Logs and training runs
 *.log
+/log/
 /logs/
 /runs/
 /outputs/

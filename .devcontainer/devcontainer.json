@@ -6,9 +6,6 @@
     "workspaceFolder": "/workspaces/qmini",
     "remoteUser": "stella",
     "updateRemoteUserUID": false,
-    "mounts": [
-        "source=qmini-dev-build-${devcontainerId},target=/workspaces/qmini/build,type=volume"
-    ],
     "customizations": {
         "vscode": {
             "extensions": ["ms-vscode.cpptools", "ms-vscode.cmake-tools", "ms-python.python"],

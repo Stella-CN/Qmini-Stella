@@ -30,12 +30,11 @@ Qmini 的 ROS 2 硬件包。各节点共用包根的 `package.xml` 和构建入�
 
 ```bash
 source /opt/ros/lyrical/setup.bash
-colcon --log-base build/ros/log build --base-paths src --packages-select qmini_hardware \
-  --build-base build/ros/build --install-base build/ros/install \
+colcon build --base-paths src --packages-select qmini_hardware \
   --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
-source build/ros/install/local_setup.bash
+source install/local_setup.bash
 ros2 pkg executables qmini_hardware
-ctest --test-dir build/ros/build/qmini_hardware --output-on-failure --no-tests=error
+ctest --test-dir build/qmini_hardware --output-on-failure --no-tests=error
 ```
 
 ## 单独启动 IMU 节点
@@ -52,7 +51,7 @@ QMINI_UART=/dev/ttyTHS1 QMINI_IMU=/dev/ttyUSB4 ./scripts/run.sh
 
 ```bash
 source /opt/ros/lyrical/setup.bash
-source build/ros/install/local_setup.bash
+source install/local_setup.bash
 ros2 launch qmini_hardware imu.launch.xml
 ```
 
@@ -76,7 +75,7 @@ ros2 topic hz /imu
 
 ```bash
 source /opt/ros/lyrical/setup.bash
-source build/ros/install/local_setup.bash
+source install/local_setup.bash
 ros2 launch qmini_hardware crsf_controller.launch.xml
 ```
 
@@ -105,13 +104,13 @@ ros2 topic hz /crsf_receiver/joy
 
 ## 不依赖 ROS 2 的串口探测
 
-在安装了 CMake 和 C++17 编译器的 Linux 主机上，从仓库根目录执行。最后一个参数为采样秒数。
+在安装了 CMake 和 C++17 编译器的 Linux 主机上，从仓库根目录执行。独立工具构建到 `.local/crsf/`，执行 `make clean` 时会保留。最后一个参数为采样秒数。
 
 ```bash
-cmake -S src/qmini_hardware -B build/crsf -DCRSF_STANDALONE=ON -DCMAKE_BUILD_TYPE=Release
-cmake --build build/crsf -j2
-ctest --test-dir build/crsf --output-on-failure
-build/crsf/crsf_probe /dev/ttyTHS1 420000 10
+cmake -S src/qmini_hardware -B .local/crsf -DCRSF_STANDALONE=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build .local/crsf -j2
+ctest --test-dir .local/crsf --output-on-failure
+.local/crsf/crsf_probe /dev/ttyTHS1 420000 10
 ```
 
 退出码 0 表示收到有效通道帧，2 表示采样期间没有有效通道帧，1 表示参数或串口错误。若 bytes 增加但 rc 为零，检查波特率、串口协议和对频状态。若 bytes 为零，先检查供电、共地和 RX 引脚。
